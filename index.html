@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <title>Ölüm modu</title>
 <meta name="claude:search" content="Üç dosyadan oluşan kişisel not uygulaması. Postülat 1, 2 ve 3 kutularına dokununca ilgili kurallar ve çalışma programı açılır. Telefonda ana ekrana eklenebilen basit bir okuma sayfasıdır.">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#000000">
-<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ölüm modu">
@@ -73,14 +70,22 @@ input[type=number]{width:80px}
 .stopw{background:#000;color:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 16px 18px;margin:0 0 20px}
 .swt{font:200 clamp(40px,13vw,68px)/1.1 -apple-system,"SF Pro Display","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em;text-align:center;white-space:nowrap}
 .swrow{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-bottom:16px;border-bottom:1px solid #333}
+.swopt{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.swopt[hidden]{display:none}
+.pbtn{background:#1c1c1e;color:#e5e5ea;border:1px solid #3a3a3c;border-radius:12px;padding:10px 14px;font:500 15px -apple-system,"Helvetica Neue",Arial,sans-serif;cursor:pointer}
+.swreset:disabled{opacity:.3;cursor:default}
+.swreset{display:block;margin:12px auto 0;background:none;border:0;color:#8e8e93;font:500 14px -apple-system,"Helvetica Neue",Arial,sans-serif;padding:6px 10px;cursor:pointer}
 .ring{width:76px;height:76px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;text-align:center;font:600 15px/1.2 -apple-system,"Helvetica Neue",Arial,sans-serif;padding:0;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px rgba(255,255,255,.12)}
-button.ring.dm{cursor:pointer;background:#333336;color:#d1d1d6;font-weight:500;font-size:20px}
+button.ring.dm,button.ring.zm{cursor:pointer;background:#333336;color:#d1d1d6;font-weight:500;font-size:20px}
 button.ring.dm[aria-pressed="true"]{background:#1c1c1e;color:#8e8e93}
 button.ring{cursor:pointer;background:#0b3d18;color:#30d158}
 button.ring[aria-checked="true"]{background:#3d0e0e;color:#ff453a}
 hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
 [hidden]{display:none}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <div id="bg1" aria-hidden="true"></div>
@@ -93,7 +98,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
 <main>
 <div class="stopw">
 <div class="swt" id="swt">00:00:00,00</div>
-<div class="swrow"><button class="ring dm" id="dm" aria-pressed="false" aria-label="Saliseyi göster veya gizle">DM</button><button class="ring" id="sw" role="switch" aria-checked="false" aria-label="Ölüm modunu aç veya kapat">OFF</button></div>
+<div class="swrow"><button class="ring dm" id="opt" aria-expanded="false" aria-label="Kronometre ayarları">Ayar</button><button class="ring" id="sw" role="switch" aria-checked="false" aria-label="Ölüm modunu aç veya kapat">OFF</button></div>
+<div class="swopt" id="swopt" hidden><button class="pbtn" id="dm" aria-pressed="false">Salise: açık</button><button class="pbtn" id="zm">Yazı boyutu: 1/5</button></div>
+<button class="swreset" id="swreset">Kronometreyi sıfırla</button>
 </div>
 <div class="note" id="camp"></div>
 <section id="home">
@@ -321,16 +328,24 @@ function dec(t){ return decodeURIComponent(escape(atob(t))); }
 function pad(n,l){ n=String(n); while(n.length<l){ n='0'+n; } return n; }
 function tick(){
   var el=document.getElementById('swt'); if(!el){ return; }
+  var rb=document.getElementById('swreset'); if(rb && rb.disabled!==!!st.on){ rb.disabled=!!st.on; }
   var dz=today0(), ms;
   if(isSkip(dz)){ ms=(st.on && (st.sessStart||st.segStart))?(Date.now()-(st.sessStart||st.segStart)):(st.lastSess||0); }
   else { ms=info(dz).ms; }
+  if(st.swDay===+dz && st.swBase){ ms-=st.swBase; }
   if(ms<0){ ms=0; }
   var cs=Math.floor(ms/10)%100, sc=Math.floor(ms/1000)%60, mn=Math.floor(ms/60000)%60, hr=Math.floor(ms/3600000);
   el.textContent=pad(hr,2)+':'+pad(mn,2)+':'+pad(sc,2)+(st.hideCs?'':','+pad(cs,2));
 }
-function applyDM(){ var b=document.getElementById('dm'); if(b){ b.setAttribute('aria-pressed', st.hideCs?'true':'false'); } tick(); }
+function applyDM(){ var b=document.getElementById('dm'); if(b){ b.setAttribute('aria-pressed', st.hideCs?'true':'false'); b.textContent='Salise: '+(st.hideCs?'kapalı':'açık'); } tick(); }
+document.getElementById('opt').addEventListener('click',function(){ var o=document.getElementById('swopt'); o.hidden=!o.hidden; this.setAttribute('aria-expanded',o.hidden?'false':'true'); });
 document.getElementById('dm').addEventListener('click',function(){ st.hideCs=!st.hideCs; save(); applyDM(); });
-setInterval(tick,50); applyDM();
+document.getElementById('swreset').addEventListener('click',function(){ if(st.on){ return; } var dz=today0(), ms; if(isSkip(dz)){ ms=(st.on && (st.sessStart||st.segStart))?(Date.now()-(st.sessStart||st.segStart)):(st.lastSess||0); } else { ms=info(dz).ms; } st.swDay=+dz; st.swBase=Math.max(0,ms); save(); tick(); });
+var ZL=[1,1.3,1.6,2,2.5];
+function applyZoom(){ var m=document.querySelector('main'); if(!m){ return; } var l=st.zoom|0; if(l<0||l>=ZL.length){ l=0; } var z=Math.max(1,Math.min(ZL[l],window.innerWidth/380)); m.style.zoom=(z===1?'':z); var b=document.getElementById('zm'); if(b){ b.textContent='Yazı boyutu: '+(l+1)+'/'+ZL.length; } }
+document.getElementById('zm').addEventListener('click',function(){ st.zoom=((st.zoom|0)+1)%ZL.length; save(); applyZoom(); });
+window.addEventListener('resize',applyZoom);
+setInterval(tick,50); applyDM(); applyZoom();
 var dr=document.getElementById('drawer'), dbody=document.getElementById('dbody'), dtitle=document.getElementById('dtitle'), dback=document.getElementById('dback');
 var ITEMS=[['how','Ölüm modu nasıl çalışır'],['hist','Geçmiş'],['prog','İlerleme çubuğu'],['bak','Yedek al ve geri yükle'],['leave','İzin günü'],['reset','Verileri sıfırla']];
 var EXTRA=[['cal','Takvim'],['week','Haftalık özet'],['bkst','Yedek durumu']];
@@ -379,7 +394,7 @@ function drawView(){
   if(view==='rew'){ title=(rewIdx===5?'Özel kutu 2':(rewIdx===4?'Özel kutu':'Kutu '+rewIdx)); }
   dtitle.textContent=title; dback.hidden=false;
   if(view==='how'){
-    h='<p>Ölüm modunu üstteki kronometrenin sağındaki ON/OFF dairesiyle sen açıp kapatıyorsun. Kronometre bugünün toplam süresini (tüm oturumlar) saat, dakika, saniye ve salise olarak gösterir, mod açıkken canlı akıyor, kapatınca durur. Soldaki DM dairesine basınca salise gizlenir, tekrar basınca geri gelir. Salise gizliyken de arka planda saymaya devam eder. Cuma ve izin günü süre sayılmadığı için o günlerde sadece o oturumun süresini gösterir. Mod açık kaldıkça süre artıyor. Blok, en az 3 saat 20 dakikalık bir oturum tamamlanınca artıyor. Aynı gün 10 saat ve 3 blok tamamlanırsa gün minimum olarak sayılır ve ölüm kampı 1 artar. Ölüm modu günleri üst üste sayılır, bir gün aksarsa kamp sıfırlanır, rekor ise silinmez. Fazla süre ertesi güne geçmiyor, her gün gece yarısında sıfırlanıyor. Cuma günü hiçbir şey sayılmıyor ve seriyi de bozmuyor. Ayda en fazla 2 izin günü alabilirsin. Her izin günü bakiyenden 2 gün ve 1 BrainMaxing harcar (ikisi birden 4 gün ve 2 BrainMaxing). İzin günü cuma gibi atlanır, ama harcanan bakiye kutuları zorlaştırır. Veriler telefonunda saklanıyor.</p><p>BrainMaxing: Minimum tamamlandıktan sonra o günün toplam süresi 14 saate ulaşırsa ya da 4. blok tamamlanırsa gün BrainMaxing olur. Minimum bitmeden biriken süre de 14 saate dahildir. Minimum tamamlanmadan BrainMaxing sayılmaz. BrainMaxing sayacı hiç sıfırlanmaz, sadece verileri sıfırlarsan silinir. Geçmişte ve takvimde bu günler BrainMaxing! diye işaretlenir.</p><p>Menü: Geçmiş son 14 günü gösterir, "14 gün daha göster" ile eskilere inersin. İlerleme çubuğu bugünkü hedefi gösterir. Takvim ay ay günlerin durumunu ve toplam tamamlanan ölüm kampı günü ile toplam kullanılan izin günü sayısını (bunlar seri bozulunca sıfırlanmaz, sadece verileri sıfırlarsan silinir) gösterir, Haftalık özet bu ve geçen haftayı gösterir. Yedek durumu son yedeğini gösterir ve yedeğin 7 günden eskiyse menünün üstünde hatırlatma çıkar. Yedek kodunu Notlar gibi bir yere kaydet. Ödüller: Ölüm kampı günleri ve BrainMaxing para birimi gibi çalışır (kutular 6+3, 24+12 ve 54+27 bedelli). Özel kutu bakiyeyle değil ana sayaçlarla açılır: rekor 90 gün ve toplam BrainMaxing 90 gün gerekir. Özel kutu 2 toplam çalışma süresiyle açılır: ölüm modunun açık kaldığı tüm süre (tamamlanmayan günler, cuma ve izin günleri dahil) 1600 saate ulaşınca açılır. Cuma ve izin günlerinde çalışırsan o süre ölüm kampına, rekora ve bloklara sayılmaz ama toplam çalışma süresine eklenir. Bakiyen bir kutunun bedelini karşılayınca bedel bakiyenden düşer ve kutu senin olur. Seri bozulsa bile kazandığın kutu kalır. Sayaçların ve rekorun aynen kalır. Seri bozulursa bakiye sıfırlanır.</p>';
+    h='<p>Ölüm modunu üstteki kronometrenin sağındaki ON/OFF dairesiyle sen açıp kapatıyorsun. Kronometre bugünün toplam süresini (tüm oturumlar) saat, dakika, saniye ve salise olarak gösterir, mod açıkken canlı akıyor, kapatınca durur. Soldaki Ayar dairesine basınca iki düğme açılır: Salise düğmesi salisenin görünmesini açıp kapatır (gizliyken de arka planda saymaya devam eder), Yazı boyutu düğmesi kronometrenin ve ana ekrandaki yazıların boyutunu büyütür (5 kademe, sonra başa döner; tablet ve yatay ekran için). Kronometreyi sıfırla yazısı mod kapalıyken kronometredeki sayıyı 00:00:00 yapar ve oradan yeniden saymanı sağlar. Bu sadece kronometrenin görünümüdür: Bugün satırındaki toplam süre, bloklar ve diğer sayaçlar etkilenmez. Cuma ve izin günü süre sayılmadığı için o günlerde sadece o oturumun süresini gösterir. Mod açık kaldıkça süre artıyor. Blok, en az 3 saat 20 dakikalık bir oturum tamamlanınca artıyor. Aynı gün 10 saat ve 3 blok tamamlanırsa gün minimum olarak sayılır ve ölüm kampı 1 artar. Ölüm modu günleri üst üste sayılır, bir gün aksarsa kamp sıfırlanır, rekor ise silinmez. Fazla süre ertesi güne geçmiyor, her gün gece yarısında sıfırlanıyor. Cuma günü hiçbir şey sayılmıyor ve seriyi de bozmuyor. Ayda en fazla 2 izin günü alabilirsin. Her izin günü bakiyenden 2 gün ve 1 BrainMaxing harcar (ikisi birden 4 gün ve 2 BrainMaxing). İzin günü cuma gibi atlanır, ama harcanan bakiye kutuları zorlaştırır. Veriler telefonunda saklanıyor.</p><p>BrainMaxing: Minimum tamamlandıktan sonra o günün toplam süresi 14 saate ulaşırsa ya da 4. blok tamamlanırsa gün BrainMaxing olur. Minimum bitmeden biriken süre de 14 saate dahildir. Minimum tamamlanmadan BrainMaxing sayılmaz. BrainMaxing sayacı hiç sıfırlanmaz, sadece verileri sıfırlarsan silinir. Geçmişte ve takvimde bu günler BrainMaxing! diye işaretlenir.</p><p>Menü: Geçmiş son 14 günü gösterir, "14 gün daha göster" ile eskilere inersin. İlerleme çubuğu bugünkü hedefi gösterir. Takvim ay ay günlerin durumunu ve toplam tamamlanan ölüm kampı günü ile toplam kullanılan izin günü sayısını (bunlar seri bozulunca sıfırlanmaz, sadece verileri sıfırlarsan silinir) gösterir, Haftalık özet bu ve geçen haftayı gösterir. Yedek durumu son yedeğini gösterir ve yedeğin 7 günden eskiyse menünün üstünde hatırlatma çıkar. Yedek kodunu Notlar gibi bir yere kaydet. Ödüller: Ölüm kampı günleri ve BrainMaxing para birimi gibi çalışır (kutular 6+3, 24+12 ve 54+27 bedelli). Özel kutu bakiyeyle değil ana sayaçlarla açılır: rekor 90 gün ve toplam BrainMaxing 90 gün gerekir. Özel kutu 2 toplam çalışma süresiyle açılır: ölüm modunun açık kaldığı tüm süre (tamamlanmayan günler, cuma ve izin günleri dahil) 1600 saate ulaşınca açılır. Cuma ve izin günlerinde çalışırsan o süre ölüm kampına, rekora ve bloklara sayılmaz ama toplam çalışma süresine eklenir. Bakiyen bir kutunun bedelini karşılayınca bedel bakiyenden düşer ve kutu senin olur. Seri bozulsa bile kazandığın kutu kalır. Sayaçların ve rekorun aynen kalır. Seri bozulursa bakiye sıfırlanır.</p>';
   } else if(view==='hist'){
     var ks=Object.keys(st.days).concat(Object.keys(st.leave)), span=14;
     if(ks.length){ var mn=null; ks.forEach(function(k){ var p=k.split('-'), dd=mk(+p[0],+p[1]-1,+p[2]); if(mn===null||dd<mn){ mn=dd; } }); span=Math.max(14,Math.round((d0-mn)/DAYMS)+1); }
